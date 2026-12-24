@@ -2188,6 +2188,7 @@ scene.add(photoGroup);
 const photoLayer = document.getElementById('photoLayer');
 const photoBig = document.getElementById('photoBig');
 let photoIndex = -1;
+let photoSlot = 0;
 const PHOTO_MAX = 40;
 
 function compressPhoto(file) {
@@ -2295,22 +2296,24 @@ function addPhotoSprite(url, ratio) {
   glow.scale.set(1.32, 1.42, 1);
   sp.add(glow);
 
-  /* 合拢时：挂在树的中下部松枝上（不往上挤，也不贴地） */
-  const tc = 0.09 + Math.random() * 0.33;
-  const rc = radiusAt(tc) * 1.04;
-  const ac = Math.random() * Math.PI * 2;
+  /* 合拢时：按黄金角均匀挂在树的中下部松枝上，避免随机堆在一侧 */
+  const slot = photoSlot++;
+  const tc = 0.09 + 0.33 * (((slot * 0.61803398875) + 0.08) % 1);
+  const rc = radiusAt(tc) * 1.06;
+  const ac = slot * 2.39996322973 + 0.35;
   sp.userData.closed = new THREE.Vector3(
     Math.cos(ac) * rc,
     yAt(tc),
     Math.sin(ac) * rc
   );
 
-  /* 张手后：绕树散开的位置 */
-  const ao = Math.random() * Math.PI * 2;
-  const ro = 3.0 + Math.random() * 3.4;
+  /* 张手后：绕树均匀散开成一圈错落的照片星环 */
+  const ao = slot * 2.39996322973 + 1.05;
+  const ro = 3.0 + 3.4 * (((slot * 0.61803398875) + 0.31) % 1);
+  const ho = (slot * 0.38196601125 + 0.17) % 1;
   sp.userData.open = new THREE.Vector3(
     Math.cos(ao) * ro,
-    2.6 + Math.random() * 8.6,
+    2.6 + 8.6 * ho,
     Math.sin(ao) * ro
   );
 
