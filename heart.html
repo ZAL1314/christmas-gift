@@ -57,6 +57,16 @@
     transition: background .25s ease, border-color .25s ease, color .25s ease;
   }
   #back:hover { background: rgba(255,255,255,.12); border-color: rgba(255,214,226,.45); color: #fff4e6; }
+  #musicBtn {
+    position: fixed; right: clamp(14px, 3vw, 30px); top: clamp(14px, 3vw, 28px); z-index: 6;
+    padding: 9px 16px; border-radius: 30px; cursor: pointer; font-family: inherit;
+    font-size: 12px; letter-spacing: .14em; color: rgba(230,238,255,.86);
+    background: rgba(12,18,38,.48); border: 1px solid rgba(180,205,255,.20);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: background .25s ease, border-color .25s ease, color .25s ease;
+  }
+  #musicBtn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,214,226,.45); color: #fff4e6; }
+  #musicBtn.playing { color: #ffe6cf; border-color: rgba(255,196,150,.38); }
 
   #hint {
     position: fixed; left: 50%; bottom: clamp(22px, 5vh, 44px); transform: translateX(-50%);
@@ -68,7 +78,7 @@
   @keyframes hintIn { from { opacity: 0; } to { opacity: 1; } }
   @media (max-width: 640px) {
     #hint { font-size: 10px; letter-spacing: .14em; }
-    #back { padding: 8px 13px; font-size: 11px; }
+    #back, #musicBtn { padding: 8px 13px; font-size: 11px; }
   }
 </style>
 </head>
@@ -79,6 +89,8 @@
 <canvas id="snow"></canvas>
 
 <a id="back" href="index.html">← 回到圣诞树</a>
+<button id="musicBtn" type="button">♪ 音乐</button>
+<audio id="audio" loop preload="auto"></audio>
 <div id="top">
   <h1 id="title">Merry Christmas</h1>
   <p id="sub">这个彩蛋，只送给发现它的人 ✦</p>
@@ -96,6 +108,83 @@
 <script>
 (() => {
   const IS_MOBILE = window.innerWidth < 720;
+  const EMBED = new URLSearchParams(location.search).has('embed') || window.parent !== window;
+  const backLink = document.getElementById('back');
+  const audioEl = document.getElementById('audio');
+  const musicBtn = document.getElementById('musicBtn');
+
+  /* 作为彩蛋浮层打开时沿用主页正在播放的 BGM，这里不重复播放；直接打开本页则自己播放同一首并循环 */
+  if (EMBED) {
+    musicBtn.style.display = 'none';
+    backLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      try { window.parent.postMessage({ type: 'heart-close' }, '*'); } catch (err) {}
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        try { window.parent.postMessage({ type: 'heart-close' }, '*'); } catch (err) {}
+      }
+    });
+  } else {
+    let musicWanted = true;
+    function syncMusicBtn() {
+      const on = !audioEl.paused;
+      musicBtn.classList.toggle('playing', on);
+      musicBtn.textContent = on ? '♪ 音乐' : '♪ 开启音乐';
+    }
+    function keepAudible() {
+      if (audioEl.muted) audioEl.muted = false;
+      if (audioEl.volume < 0.05) audioEl.volume = 0.45;
+    }
+    function playMusic() {
+      if (!musicWanted) return;
+      keepAudible();
+      audioEl.play().then(syncMusicBtn).catch(() => {});
+    }
+    function replayMusic() {
+      if (!musicWanted) return;
+      keepAudible();
+      try { audioEl.currentTime = 0; } catch (err) {}
+      audioEl.play().catch(() => {});
+    }
+    audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=3';
+    audioEl.loop = true;
+    audioEl.volume = 0.45;
+    audioEl.addEventListener('play', syncMusicBtn);
+    audioEl.addEventListener('pause', syncMusicBtn);
+    audioEl.addEventListener('ended', replayMusic);
+    audioEl.addEventListener('timeupdate', () => {
+      if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      if (audioEl.currentTime >= audioEl.duration - 0.18) replayMusic();
+    });
+    /* 浏览器拦截自动播放时，第一次触摸/点击/按键就接上 */
+    const unlock = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('#musicBtn')) return;
+      if (musicWanted && audioEl.paused) playMusic();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && musicWanted && audioEl.paused) playMusic();
+    });
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (audioEl.paused) { musicWanted = true; playMusic(); }
+      else { musicWanted = false; audioEl.pause(); }
+      syncMusicBtn();
+    });
+    setInterval(() => {
+      if (!musicWanted) return;
+      keepAudible();
+      if (!audioEl.paused) return;
+      if (audioEl.ended || !isFinite(audioEl.duration) || audioEl.currentTime >= audioEl.duration - 0.6) replayMusic();
+      else audioEl.play().catch(() => {});
+    }, 900);
+    playMusic();
+    syncMusicBtn();
+  }
+
   const canvas = document.getElementById('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, alpha: false, powerPreference: 'high-performance' });
   const DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.4 : 1.65);

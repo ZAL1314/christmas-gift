@@ -298,6 +298,12 @@
     margin-top: 10px; font-size: 11.5px; letter-spacing: .28em;
     color: rgba(255,224,232,.82); text-shadow: 0 0 18px rgba(255,120,150,.45);
   }
+  /* 彩蛋浮层：整屏加载 heart.html，让主页 BGM 在彩蛋里继续播放不中断 */
+  #heartFrame {
+    position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90;
+    background: #050711; opacity: 0; transition: opacity .38s ease;
+  }
+  #heartFrame.show { opacity: 1; }
 
   body.hideui #title, body.hideui #subtitle, body.hideui #toolbar, body.hideui #camwin, body.hideui #hint { opacity: 0; }
 
@@ -2238,10 +2244,48 @@ void main() {
   gl_FragColor = vec4(col, a);
 }
 `;
+let heartOpen = false, heartFrameEl = null;
+function openHeartPage() {
+  if (heartOpen) return;
+  heartOpen = true;
+  const fr = document.createElement('iframe');
+  fr.id = 'heartFrame';
+  fr.src = 'heart.html?embed=1';
+  fr.setAttribute('allow', 'autoplay; fullscreen');
+  fr.setAttribute('title', '3D 光粒爱心');
+  fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (err) {} });
+  document.body.appendChild(fr);
+  heartFrameEl = fr;
+  requestAnimationFrame(() => fr.classList.add('show'));
+  /* 彩蛋用整屏浮层打开，主页的 BGM 继续播放不中断 */
+  musicOn = true;
+  keepAudible();
+  primeAudio();
+  if (audioEl.paused) audioEl.play().catch(() => {});
+}
+function closeHeartPage() {
+  if (!heartOpen) return;
+  heartOpen = false;
+  const fr = heartFrameEl;
+  heartFrameEl = null;
+  if (fr) {
+    fr.classList.remove('show');
+    setTimeout(() => { if (fr.parentNode) fr.parentNode.removeChild(fr); }, 380);
+  }
+  if (musicOn) {
+    keepAudible();
+    if (audioEl.paused) audioEl.play().catch(() => {});
+  }
+}
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'heart-close') closeHeartPage();
+});
+window.addEventListener('keydown', (e) => {
+  if (heartOpen && e.key === 'Escape') closeHeartPage();
+});
 function triggerEasterEgg() {
   if (!started) return;
-  /* 彩蛋：跳到单独的 3D 光粒爱心页面 */
-  window.location.href = 'heart.html';
+  openHeartPage();
   return;
   if (heartFx) return;
   camera.updateMatrixWorld();
@@ -3465,6 +3509,8 @@ setTimeout(() => { if (!build.frozen) build.started = true; }, 380);
 
 function animate() {
   requestAnimationFrame(animate);
+  /* 彩蛋浮层打开时暂停主页 WebGL 渲染，把性能让给爱心，BGM 不受影响 */
+  if (heartOpen) { clock.getDelta(); return; }
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
 
