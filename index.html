@@ -2389,7 +2389,8 @@ const CONNECTIONS = [
   [13,17],[17,18],[18,19],[19,20],[0,17]
 ];
 
-let hands = null, handsBusy = false, handsReady = false, cameraOn = false;
+let hands = null, handsBusy = false, handsReady = false, cameraOn = false, cameraStarting = false;
+let handsBase = 'lib/hands/';
 
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)); }
 
@@ -2429,19 +2430,46 @@ async function openCamera() {
   }
 }
 
+async function chooseHandsBase() {
+  if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'lib/hands/';
+  const cdn = 'https://cdn.jsdelivr.net/gh/ZAL1314/christmas-gift@main/lib/hands/';
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    const r = await fetch(cdn + 'hands.binarypb', { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (r.ok) return cdn;
+  } catch (e) {}
+  return 'lib/hands/';
+}
+
+async function initHandsWithBase(base) {
+  handsBase = base;
+  hands = new window.Hands({
+    locateFile: (f) => (window.手势资源 && window.手势资源[f]) || (handsBase + f)
+  });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.32, minTrackingConfidence: 0.32 });
+  hands.onResults(onResults);
+  await hands.initialize();
+  handsReady = true;
+}
+
 async function loadHands() {
   try {
     if (!window.Hands) throw new Error('手势模型缺失');
-    hands = new window.Hands({
-      locateFile: (f) => (window.手势资源 && window.手势资源[f]) || ('lib/hands/' + f)
-    });
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.32, minTrackingConfidence: 0.32 });
-    hands.onResults(onResults);
-    handsReady = true;
+    camState.textContent = '正在加载手势模型…';
+    const base = await chooseHandsBase();
+    try {
+      await initHandsWithBase(base);
+    } catch (e) {
+      if (base !== 'lib/hands/') await initHandsWithBase('lib/hands/');
+      else throw e;
+    }
     return true;
   } catch (e) {
     handsReady = false;
-    toast('手势模型加载失败，可用鼠标操作');
+    camState.textContent = '手势模型加载失败';
+    toast('手势模型加载失败，请刷新重试或使用鼠标操作');
     return false;
   }
 }
@@ -2893,7 +2921,8 @@ envEl.addEventListener('keydown', (e) => {
 /* 摄像头初始化（在 Windows 上打开摄像头会让主线程卡顿约 1 秒），
    自动开启但推迟到礼盒与树升起的开场动画完全结束后，避免开场卡顿 */
 async function startCameraAfterIntro() {
-  if (cameraOn) return;
+  if (cameraOn || cameraStarting) return;
+  cameraStarting = true;
   const btnCam = document.getElementById('btnCam');
   document.getElementById('hint').textContent = '正在请求摄像头…';
   /* 摄像头可能被系统拦住不回调，加个超时兜底，避免一直卡在“请求中” */
@@ -2903,8 +2932,9 @@ async function startCameraAfterIntro() {
   ]);
 
   if (okCam) {
-    await loadHands();
-    if (handsReady) loopHands();
+    document.getElementById('hint').textContent = '正在加载手势模型…';
+    const okHands = await loadHands();
+    if (okHands) loopHands();
   }
 
   if (!okCam || !handsReady) {
@@ -2915,6 +2945,7 @@ async function startCameraAfterIntro() {
     if (btnCam) { btnCam.textContent = '手势已开启'; btnCam.disabled = true; }
     document.getElementById('hint').textContent = '张手 · 粒子与照片跟着手走　｜　握拳 · 聚拢放烟花　｜　捏合 · 看照片';
   }
+  cameraStarting = false;
 }
 document.getElementById('btnCam').addEventListener('click', startCameraAfterIntro);
 
@@ -2933,8 +2964,8 @@ async function startAll() {
   try { await audioEl.play(); } catch (e) {}
   syncMuteBtn();
 
-  /* 本机预览时开场后自动开摄像头；公网访客不自动弹摄像头/下载 42MB 手势模型，想玩时点「开启手势」再加载 */
-  if (IS_LOCAL_PREVIEW) setTimeout(() => { startCameraAfterIntro(); }, 6800);
+  /* 本机与公网都在开场动画结束后自动开启摄像头；模型加载完成前会显示提示 */
+  setTimeout(() => { startCameraAfterIntro(); }, 6500);
 }
 document.getElementById('btnStart').addEventListener('click', startAll);
 
