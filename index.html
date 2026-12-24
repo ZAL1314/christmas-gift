@@ -463,8 +463,8 @@ void main() {
   /* 轻微呼吸浮动 */
   q.y += sin(uTime * 1.15 + aPhase * 6.283) * 0.055;
 
-  /* 张手炸开：沿各自方向飞出，并绕轴缓慢漂移 */
-  vec3 fly = q + aDir * (uScatter * aDist);
+  /* 张手炸开：沿各自方向飞出，范围更大，并绕轴缓慢漂移 */
+  vec3 fly = q + aDir * (uScatter * aDist * 1.55);
   float ha = uTime * 0.42 * (0.35 + aPhase) + aPhase * 6.283;
   vec3 around = vec3(fly.x * cos(ha) - fly.z * sin(ha), fly.y, fly.x * sin(ha) + fly.z * cos(ha));
   q = mix(q, around, uScatter * 0.9);
@@ -476,10 +476,10 @@ void main() {
   gl_Position = projectionMatrix * mv;
 
   float depth = clamp(-mv.z, 0.2, 500.0);
-  /* 暖灯、彩球、雪粒这类亮光点额外放大一档，星芒才撑得开 */
+  /* 暖灯、彩球、雪粒这类亮光点额外放大一档，星芒才撑得开；散开时光点更大更醒目 */
   float spark = smoothstep(0.56, 0.90, aType);
-  float sz = aSize * uSize * (1.0 + uScatter * 0.30) * (1.0 + spark * 0.28) * (195.0 / depth) * grow;
-  gl_PointSize = clamp(sz, 0.0, 22.0);
+  float sz = aSize * uSize * (1.0 + uScatter * 0.85) * (1.0 + spark * 0.28) * (195.0 / depth) * grow;
+  gl_PointSize = clamp(sz, 0.0, 30.0);
 
   /* 三层呼吸：主闪烁 + 慢节奏微光 + 亮光点的高频碎闪 */
   float tw = 0.74 + 0.18 * sin(uTime * 2.0 + aPhase * 25.0)
@@ -493,6 +493,7 @@ void main() {
 `;
 
 const TREE_FRAG = `
+uniform float uScatter;
 varying vec3  vColor;
 varying float vAlpha;
 varying float vPhase;
@@ -510,9 +511,10 @@ void main() {
   float fy = max(0.0, 1.0 - abs(uv.y) * 15.0) * max(0.0, 1.0 - abs(uv.x) * 2.6);
   float crossFlare = clamp(fx + fy, 0.0, 1.0);
   float twk = 0.55 + 0.45 * sin(vPhase * 63.0 + d * 9.0);
-  vec3 col = vColor * (0.42 + 0.88 * halo) + vColor * core * 0.72
-           + vColor * crossFlare * vSpark * (0.9 + 0.6 * twk);
+  vec3 col = (vColor * (0.42 + 0.88 * halo) + vColor * core * 0.72
+           + vColor * crossFlare * vSpark * (0.9 + 0.6 * twk)) * (1.0 + uScatter * 0.48);
   float alpha = clamp(halo * 0.85 + core * 0.45 * vAlpha + crossFlare * vSpark * 0.75 * twk, 0.0, 1.0) * vAlpha;
+  alpha = clamp(alpha * (0.88 + uScatter * 0.32), 0.0, 1.0);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -2216,6 +2218,129 @@ function compressPhoto(file) {
   });
 }
 
+/* 照片散开时的碎光粒子：直接从照片本身取色，张手时照片化成和树一样的碎光飞散 */
+const PHOTO_DUST_PER = 36;
+const PHOTO_DUST_MAX = PHOTO_MAX * PHOTO_DUST_PER;
+let photoDustCount = 0, photoDustGeo = null, photoDustMat = null, photoDustPts = null;
+function photoHash01(x) { const v = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
+const DUST_VERT = `
+attribute vec3 aTarget;
+attribute vec3 aColor;
+attribute float aSize;
+attribute float aSeed;
+uniform float uScatter;
+uniform float uTime;
+uniform float uSize;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSeed;
+void main() {
+  float k = smoothstep(0.02, 1.0, uScatter);
+  vec3 p = mix(position, aTarget, k);
+  /* 只随张手程度整体转一个小角度，不随时间飞速打转 */
+  float ang = uScatter * (0.25 + fract(aSeed) * 0.5) * 1.1;
+  float ca = cos(ang), sa = sin(ang);
+  p.xz = vec2(p.x * ca - p.z * sa, p.x * sa + p.z * ca);
+  p.y += sin(uTime * 1.1 + aSeed * 37.0) * 0.22 * uScatter;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float depth = clamp(-mv.z, 0.2, 500.0);
+  gl_PointSize = clamp(aSize * uSize * (1.0 + uScatter * 0.35) * (215.0 / depth), 0.0, 24.0);
+  vColor = aColor;
+  vAlpha = smoothstep(0.04, 0.32, uScatter);
+  vSeed = aSeed;
+}
+`;
+const DUST_FRAG = `
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSeed;
+void main() {
+  vec2 uv = gl_PointCoord - 0.5;
+  float d = length(uv);
+  if (d > 0.5) discard;
+  float halo = pow(smoothstep(0.5, 0.0, d), 2.0);
+  float core = smoothstep(0.2, 0.0, d);
+  float tw = 0.78 + 0.22 * sin(vSeed * 80.0 + d * 8.0);
+  vec3 col = vColor * (0.85 + 0.9 * core) * tw;
+  float a = clamp(halo * 0.9 + core * 0.7, 0.0, 1.0) * vAlpha;
+  gl_FragColor = vec4(col, a);
+}
+`;
+function ensurePhotoDust() {
+  if (photoDustPts) return;
+  photoDustGeo = new THREE.BufferGeometry();
+  photoDustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PHOTO_DUST_MAX * 3), 3));
+  photoDustGeo.setAttribute('aTarget', new THREE.BufferAttribute(new Float32Array(PHOTO_DUST_MAX * 3), 3));
+  photoDustGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(PHOTO_DUST_MAX * 3), 3));
+  photoDustGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(PHOTO_DUST_MAX), 1));
+  photoDustGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(PHOTO_DUST_MAX), 1));
+  photoDustGeo.setDrawRange(0, 0);
+  photoDustMat = new THREE.ShaderMaterial({
+    uniforms: { uScatter: { value: 0 }, uTime: { value: 0 }, uSize: { value: 1.08 } },
+    vertexShader: DUST_VERT, fragmentShader: DUST_FRAG,
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+  });
+  photoDustPts = new THREE.Points(photoDustGeo, photoDustMat);
+  photoDustPts.frustumCulled = false;
+  photoDustPts.renderOrder = 5;
+  photoGroup.add(photoDustPts);
+}
+function addPhotoDust(img, sp, aspect, slot) {
+  const g = 6, per = g * g;
+  if (photoDustCount + per > PHOTO_DUST_MAX) return;
+  ensurePhotoDust();
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = g;
+  const c = cv.getContext('2d');
+  c.drawImage(img, 0, 0, g, g);
+  let data;
+  try { data = c.getImageData(0, 0, g, g).data; } catch (e) { return; }
+  const closed = sp.userData.closed, open = sp.userData.open;
+  const dx0 = open.x - closed.x, dy0 = open.y - closed.y, dz0 = open.z - closed.z;
+  const dl = Math.hypot(dx0, dy0, dz0) || 1;
+  const posA = photoDustGeo.attributes.position.array;
+  const tgtA = photoDustGeo.attributes.aTarget.array;
+  const colA = photoDustGeo.attributes.aColor.array;
+  const sizeA = photoDustGeo.attributes.aSize.array;
+  const seedA = photoDustGeo.attributes.aSeed.array;
+  const w = 1.2 * (aspect || (sp.userData.ratio + 0.24));
+  const h = 1.2 * 1.08;
+  for (let i = 0; i < per; i++) {
+    const idx = photoDustCount++;
+    const col = i % g, row = Math.floor(i / g);
+    const r1 = photoHash01(slot * 131.7 + i * 7.13);
+    const r2 = photoHash01(slot * 57.3 + i * 3.71 + 9.2);
+    const r3 = photoHash01(slot * 91.1 + i * 5.37 + 4.4);
+    const lx = ((col + 0.5) / g - 0.5) * w * 0.9;
+    const ly = (0.5 - (row + 0.5) / g) * h * 0.9;
+    const lz = (r1 - 0.5) * 0.6;
+    const j = idx * 3;
+    posA[j] = closed.x + lx; posA[j + 1] = closed.y + ly; posA[j + 2] = closed.z + lz;
+    const extra = 0.8 + r2 * 3.8;
+    let tx = open.x + (dx0 / dl) * extra + (r1 - 0.5) * 2.2;
+    let ty = open.y + (dy0 / dl) * extra + (r2 - 0.5) * 2.4 + 0.35;
+    let tz = open.z + (dz0 / dl) * extra + (r3 - 0.5) * 2.2;
+    const rr = Math.hypot(tx, tz);
+    if (rr > 11.2) { tx *= 11.2 / rr; tz *= 11.2 / rr; }
+    tgtA[j] = tx; tgtA[j + 1] = ty; tgtA[j + 2] = tz;
+    const di = i * 4;
+    let cr = data[di] / 255, cg = data[di + 1] / 255, cb = data[di + 2] / 255;
+    cr = Math.min(1, 0.14 + cr * 1.12); cg = Math.min(1, 0.14 + cg * 1.12); cb = Math.min(1, 0.14 + cb * 1.12);
+    /* 相框边缘混一点金色碎光 */
+    if ((i % 9) === 0) { cr = 1; cg = 0.82; cb = 0.48; }
+    colA[j] = cr; colA[j + 1] = cg; colA[j + 2] = cb;
+    sizeA[idx] = 0.62 + r3 * 0.72;
+    seedA[idx] = r1;
+  }
+  photoDustGeo.attributes.position.needsUpdate = true;
+  photoDustGeo.attributes.aTarget.needsUpdate = true;
+  photoDustGeo.attributes.aColor.needsUpdate = true;
+  photoDustGeo.attributes.aSize.needsUpdate = true;
+  photoDustGeo.attributes.aSeed.needsUpdate = true;
+  photoDustGeo.setDrawRange(0, photoDustCount);
+}
+
 let photoGlowTex = null;
 function getGlowTex() {
   if (photoGlowTex) return photoGlowTex;
@@ -2268,9 +2393,9 @@ function framedTexture(url, ratio, cb) {
 
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
-    cb(tex, cw / ch);
+    cb(tex, cw / ch, img);
   };
-  img.onerror = () => cb(null, ratio);
+  img.onerror = () => cb(null, ratio, null);
   img.src = url;
 }
 
@@ -2281,16 +2406,6 @@ function addPhotoSprite(url, ratio) {
   const sp = new THREE.Sprite(mat);
   sp.userData.ratio = ratio;
   sp.userData.phase = Math.random() * 6.283;
-
-  framedTexture(url, ratio, (tex, aspect) => {
-    if (!tex) return;
-    mat.map = tex;
-    mat.color.setHex(0xf7f7f7);   // 照片不参与泛光，保持清晰通透
-    mat.needsUpdate = true;
-    sp.userData.aspect = aspect;
-  });
-
-  /* 不再给每张照片叠加柔光晕：31 个加色光晕叠在一起会把树本体糊成一片雾 */
 
   /* 合拢时：按树冠表面积做低差异散布，铺满整棵树而不排成螺旋线 */
   const slot = photoSlot++;
@@ -2315,6 +2430,15 @@ function addPhotoSprite(url, ratio) {
     sp.userData.closed.y + (hash01(slot + 31) - 0.5) * 4.2 + 0.35,
     Math.sin(oa) * openR
   );
+
+  framedTexture(url, ratio, (tex, aspect, img) => {
+    if (!tex) return;
+    mat.map = tex;
+    mat.color.setHex(0xf7f7f7);   // 照片不参与泛光，保持清晰通透
+    mat.needsUpdate = true;
+    sp.userData.aspect = aspect;
+    if (img) addPhotoDust(img, sp, aspect, slot);
+  });
 
   sp.position.copy(sp.userData.closed);
   const s0 = 1.2;
@@ -3219,20 +3343,25 @@ function animate() {
   handGlow.visible = state.scatter > 0.12;
   glowMat.uniforms.uFade.value = 0.24 * Math.min(1, state.scatter);
 
-  /* 照片：合拢时挂在树枝上，张手后飞出来，并跟着手掌一起走 */
+  /* 照片：合拢时挂在树枝上；张手后照片化成碎光粒子散开，并跟着手掌一起走 */
   const pOn = state.scatter;
   photoGroup.visible = photoSprites.length > 0 && be > 0.96;
+  const dissolve = Math.min(1, Math.max(0, (pOn - 0.04) / 0.3));
   for (let i = 0; i < photoSprites.length; i++) {
     const sp = photoSprites[i];
     sp.position.lerpVectors(sp.userData.closed, sp.userData.open, pOn);
     sp.position.y += Math.sin(t * 0.9 + sp.userData.phase) * 0.12 * pOn;
-    const sc = 1.2 + 1.15 * pOn;
+    const sc = (1.2 + 0.55 * pOn) * (1 - 0.2 * dissolve);
     const asp = sp.userData.aspect || (sp.userData.ratio + 0.24);
     sp.scale.set(sc * asp, sc * 1.05, 1);
-    /* 照片做成半透明挂片：不挡住树体，散开时再轻一点 */
-    sp.material.opacity = 0.72 - 0.2 * pOn;
+    /* 照片做成半透明挂片；张手时快速淡出，由照片碎光粒子接替散开 */
+    sp.material.opacity = Math.max(0, (0.72 - 0.2 * pOn) * (1 - dissolve));
+    sp.visible = sp.material.opacity > 0.015;
   }
-  photoGroup.rotation.y = t * 0.08 * pOn;
+  if (photoDustMat) {
+    photoDustMat.uniforms.uScatter.value = pOn;
+    photoDustMat.uniforms.uTime.value = t;
+  }
   snowMat.uniforms.uTime = snowMat.uniforms.uTime || { value: 0 };
 
   /* 雪：垂直下落 + 随时间横向轻摆，摆幅随颗粒大小不同 */
