@@ -2296,14 +2296,18 @@ function addPhotoSprite(url, ratio) {
   glow.scale.set(1.32, 1.42, 1);
   sp.add(glow);
 
-  /* 合拢时：按黄金角均匀挂在树的中下部松枝上，避免随机堆在一侧 */
+  /* 合拢时：按树冠表面积做低差异散布，铺满整棵树而不排成螺旋线 */
   const slot = photoSlot++;
-  const tc = 0.09 + 0.33 * (((slot * 0.61803398875) + 0.08) % 1);
-  const rc = radiusAt(tc) * 1.06;
-  const ac = slot * 2.39996322973 + 0.35;
+  const hash01 = (x) => { const v = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+  /* 树冠下宽上窄：用面积加权把照片分布到整个树冠，再用不同步的扰动打散规律感 */
+  const u = ((slot * 0.7548776662) + 0.17) % 1;
+  const tc = Math.min(0.88, Math.max(0.055, 1 - Math.sqrt(1 - u)));
+  const depth = 0.86 + 0.15 * hash01(slot + 7);
+  const rc = radiusAt(tc) * depth;
+  const ac = slot * 2.39996322973 + 0.35 + (hash01(slot + 3) - 0.5) * 0.42;
   sp.userData.closed = new THREE.Vector3(
     Math.cos(ac) * rc,
-    yAt(tc),
+    yAt(tc) + (hash01(slot + 13) - 0.5) * 0.45,
     Math.sin(ac) * rc
   );
 
