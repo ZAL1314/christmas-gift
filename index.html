@@ -2039,6 +2039,8 @@ const state = {
   pinchEdge: false,
   fistEdge: false,
   lastWave: 0,
+  waveVel: 0,
+  lastPalm: null,
   handSeenAt: 0,
   baseline: 0,
   baselineSamples: [],
@@ -2840,6 +2842,8 @@ function onResults(res) {
     if (state.handSeenAt && Date.now() - state.handSeenAt > 300) {
       state.scatterTarget = 0;
       state.hasHand = false;
+      state.waveVel = 0;
+      state.lastPalm = null;
       camState.textContent = '未检测到手 · 已合拢';
       state.handSeenAt = 0;
       state.pinchEdge = false;
@@ -2938,17 +2942,18 @@ function onResults(res) {
   if (state.handTarget.length() > 6.5) state.handTarget.setLength(6.5);
   state.hasHand = true;
 
-  /* 挥手旋转：只在树合拢时生效，散开时手是用来“拖着星云走”的 */
-  if (!state.lastPalm) state.lastPalm = { x: cx, t: 0 };
+  /* 挥手旋转：跟随手掌横向移动速度连续旋转，手往哪边挥，树和照片就朝哪边转（合拢/散开都生效） */
   const now = performance.now();
-  if (now - state.lastPalm.t > 130) {
-    const dx = cx - state.lastPalm.x;
-    if (Math.abs(dx) > 0.11 && now - state.lastWave > 420 && state.scatterTarget === 0) {
-      view.thetaT += dx > 0 ? 0.42 : -0.42;
-      state.lastWave = now;
-      gesture = dx > 0 ? '右挥 · 旋转' : '左挥 · 旋转';
-    }
+  if (!state.lastPalm) {
     state.lastPalm = { x: cx, t: now };
+  } else if (now - state.lastPalm.t > 12) {
+    const dtPalm = Math.max(0.016, (now - state.lastPalm.t) / 1000);
+    const dxPalm = cx - state.lastPalm.x;
+    const vx = dxPalm / dtPalm;                 // 画面镜像：用户向右挥手时 cx 减小 → vx 为负
+    const vTarget = Math.abs(vx) > 0.42 ? vx : 0; // 小抖动过滤，真正挥动才转
+    state.waveVel += (vTarget - state.waveVel) * 0.32;
+    state.lastPalm = { x: cx, t: now };
+    if (vTarget !== 0) gesture = vx < 0 ? '向右挥 · 旋转' : '向左挥 · 旋转';
   }
 
   /* 远近缩放：手掌面积变化 */
@@ -3584,10 +3589,13 @@ function animate() {
 
   /* 平滑 */
   state.scatter += (state.scatterTarget - state.scatter) * Math.min(1, dt * 3.2);
+  /* 挥手方向 → 旋转速度，直接带动整个机位绕树转动，树和照片一起朝挥手方向转 */
+  view.thetaT += state.waveVel * dt * 1.25;
+  state.waveVel *= Math.exp(-dt * 0.9);
   view.theta += (view.thetaT - view.theta) * Math.min(1, dt * 4);
   view.phi += (view.phiT - view.phi) * Math.min(1, dt * 4);
   view.dist += (view.distT - view.dist) * Math.min(1, dt * 3);
-  if (!dragging && state.scatterTarget === 0) view.thetaT += 0.0009;
+  if (!dragging && state.scatterTarget === 0 && Math.abs(state.waveVel) < 0.05) view.thetaT += 0.0009;
 
   camera.position.set(
     Math.sin(view.theta) * Math.cos(view.phi) * view.dist,
