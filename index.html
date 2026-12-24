@@ -2437,7 +2437,6 @@ function addPhotoSprite(url, ratio) {
     mat.color.setHex(0xf7f7f7);   // 照片不参与泛光，保持清晰通透
     mat.needsUpdate = true;
     sp.userData.aspect = aspect;
-    if (img) addPhotoDust(img, sp, aspect, slot);
   });
 
   sp.position.copy(sp.userData.closed);
@@ -3343,25 +3342,21 @@ function animate() {
   handGlow.visible = state.scatter > 0.12;
   glowMat.uniforms.uFade.value = 0.24 * Math.min(1, state.scatter);
 
-  /* 照片：合拢时挂在树枝上；张手后照片化成碎光粒子散开，并跟着手掌一起走 */
+  /* 照片：合拢时挂在树枝上；张手后照片本身向外分散飞开，并跟着手掌一起走 */
   const pOn = state.scatter;
   photoGroup.visible = photoSprites.length > 0 && be > 0.96;
-  const dissolve = Math.min(1, Math.max(0, (pOn - 0.04) / 0.3));
   for (let i = 0; i < photoSprites.length; i++) {
     const sp = photoSprites[i];
     sp.position.lerpVectors(sp.userData.closed, sp.userData.open, pOn);
     sp.position.y += Math.sin(t * 0.9 + sp.userData.phase) * 0.12 * pOn;
-    const sc = (1.2 + 0.55 * pOn) * (1 - 0.2 * dissolve);
+    const sc = 1.2 + 0.55 * pOn;
     const asp = sp.userData.aspect || (sp.userData.ratio + 0.24);
     sp.scale.set(sc * asp, sc * 1.05, 1);
-    /* 照片做成半透明挂片；张手时快速淡出，由照片碎光粒子接替散开 */
-    sp.material.opacity = Math.max(0, (0.72 - 0.2 * pOn) * (1 - dissolve));
-    sp.visible = sp.material.opacity > 0.015;
+    /* 照片保持半透明挂片，散开时略微变淡，但不化成光点 */
+    sp.material.opacity = 0.72 - 0.14 * pOn;
+    sp.visible = true;
   }
-  if (photoDustMat) {
-    photoDustMat.uniforms.uScatter.value = pOn;
-    photoDustMat.uniforms.uTime.value = t;
-  }
+  if (photoDustPts) photoDustPts.visible = false;
   snowMat.uniforms.uTime = snowMat.uniforms.uTime || { value: 0 };
 
   /* 雪：垂直下落 + 随时间横向轻摆，摆幅随颗粒大小不同 */
