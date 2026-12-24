@@ -3,186 +3,341 @@
     "file": "images/photo-01.jpg",
     "ratio": 1.77305,
     "w": 500,
-    "h": 282
+    "h": 282,
+    "atlas": "images/atlas.webp",
+    "x": 0,
+    "y": 0,
+    "aw": 190,
+    "ah": 107
   },
   {
     "file": "images/photo-02.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 196,
+    "y": 0,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-03.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 392,
+    "y": 0,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-04.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 588,
+    "y": 0,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-05.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 784,
+    "y": 0,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-06.jpg",
     "ratio": 0.75,
     "w": 375,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 980,
+    "y": 0,
+    "aw": 142,
+    "ah": 190
   },
   {
     "file": "images/photo-07.jpg",
     "ratio": 1.457726,
     "w": 500,
-    "h": 343
+    "h": 343,
+    "atlas": "images/atlas.webp",
+    "x": 0,
+    "y": 196,
+    "aw": 190,
+    "ah": 130
   },
   {
     "file": "images/photo-08.jpg",
     "ratio": 0.864,
     "w": 432,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 196,
+    "y": 196,
+    "aw": 164,
+    "ah": 190
   },
   {
     "file": "images/photo-09.jpg",
     "ratio": 1.77305,
     "w": 500,
-    "h": 282
+    "h": 282,
+    "atlas": "images/atlas.webp",
+    "x": 366,
+    "y": 196,
+    "aw": 190,
+    "ah": 107
   },
   {
     "file": "images/photo-10.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 562,
+    "y": 196,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-11.jpg",
     "ratio": 0.752,
     "w": 376,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 758,
+    "y": 196,
+    "aw": 143,
+    "ah": 190
   },
   {
     "file": "images/photo-12.jpg",
     "ratio": 0.748,
     "w": 374,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 907,
+    "y": 196,
+    "aw": 142,
+    "ah": 190
   },
   {
     "file": "images/photo-13.jpg",
     "ratio": 0.75,
     "w": 375,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 0,
+    "y": 392,
+    "aw": 142,
+    "ah": 190
   },
   {
     "file": "images/photo-14.jpg",
     "ratio": 1.02459,
     "w": 500,
-    "h": 488
+    "h": 488,
+    "atlas": "images/atlas.webp",
+    "x": 148,
+    "y": 392,
+    "aw": 190,
+    "ah": 185
   },
   {
     "file": "images/photo-15.jpg",
     "ratio": 0.564,
     "w": 282,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 344,
+    "y": 392,
+    "aw": 107,
+    "ah": 190
   },
   {
     "file": "images/photo-16.jpg",
     "ratio": 0.464,
     "w": 232,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 457,
+    "y": 392,
+    "aw": 88,
+    "ah": 190
   },
   {
     "file": "images/photo-17.jpg",
     "ratio": 1.77305,
     "w": 500,
-    "h": 282
+    "h": 282,
+    "atlas": "images/atlas.webp",
+    "x": 551,
+    "y": 392,
+    "aw": 190,
+    "ah": 107
   },
   {
     "file": "images/photo-18.jpg",
     "ratio": 0.564,
     "w": 282,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 747,
+    "y": 392,
+    "aw": 107,
+    "ah": 190
   },
   {
     "file": "images/photo-19.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 860,
+    "y": 392,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-20.jpg",
     "ratio": 0.75,
     "w": 375,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 0,
+    "y": 588,
+    "aw": 142,
+    "ah": 190
   },
   {
     "file": "images/photo-21.jpg",
     "ratio": 0.464,
     "w": 232,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 148,
+    "y": 588,
+    "aw": 88,
+    "ah": 190
   },
   {
     "file": "images/photo-22.jpg",
     "ratio": 0.464,
     "w": 232,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 242,
+    "y": 588,
+    "aw": 88,
+    "ah": 190
   },
   {
     "file": "images/photo-23.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 336,
+    "y": 588,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-24.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 532,
+    "y": 588,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-25.jpg",
     "ratio": 0.46,
     "w": 230,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 728,
+    "y": 588,
+    "aw": 87,
+    "ah": 190
   },
   {
     "file": "images/photo-26.jpg",
     "ratio": 0.464,
     "w": 232,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 821,
+    "y": 588,
+    "aw": 88,
+    "ah": 190
   },
   {
     "file": "images/photo-27.jpg",
     "ratio": 1.333333,
     "w": 500,
-    "h": 375
+    "h": 375,
+    "atlas": "images/atlas.webp",
+    "x": 915,
+    "y": 588,
+    "aw": 190,
+    "ah": 142
   },
   {
     "file": "images/photo-28.jpg",
     "ratio": 0.75,
     "w": 375,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 0,
+    "y": 784,
+    "aw": 142,
+    "ah": 190
   },
   {
     "file": "images/photo-29.jpg",
     "ratio": 0.563003,
     "w": 210,
-    "h": 373
+    "h": 373,
+    "atlas": "images/atlas.webp",
+    "x": 148,
+    "y": 784,
+    "aw": 107,
+    "ah": 190
   },
   {
     "file": "images/photo-30.jpg",
     "ratio": 0.564,
     "w": 282,
-    "h": 500
+    "h": 500,
+    "atlas": "images/atlas.webp",
+    "x": 261,
+    "y": 784,
+    "aw": 107,
+    "ah": 190
   },
   {
     "file": "images/photo-31.jpg",
     "ratio": 1.77619,
     "w": 373,
-    "h": 210
+    "h": 210,
+    "atlas": "images/atlas.webp",
+    "x": 374,
+    "y": 784,
+    "aw": 190,
+    "ah": 107
   }
 ]

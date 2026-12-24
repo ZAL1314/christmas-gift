@@ -327,8 +327,7 @@
     #hint { bottom: 62px; font-size: 10.5px; }
   }
 </style>
-<!-- 让打包/发布工具能静态发现背景音乐，别删 -->
-<link rel="preload" as="audio" href="万乐体&鱼骨妹+-+冬与你.mp3?v=2" type="audio/mpeg" />
+<!-- 背景音乐：万乐体&鱼骨妹+-+冬与你.mp3（等照片图集就绪后再开始预加载，避免抢占首屏带宽） -->
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -401,7 +400,7 @@
 <div id="photoLayer"><div id="photoFrame"><img id="photoBig" alt="" /></div></div>
 <input type="file" id="musicInput" accept="audio/*" hidden />
 <input type="file" id="photoInput" accept="image/*" multiple hidden />
-<audio id="audio" loop preload="auto"></audio>
+<audio id="audio" loop preload="none"></audio>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/CopyShader.js"></script>
@@ -411,7 +410,6 @@
 <script src="lib/MaskPass.js"></script>
 <script src="lib/RenderPass.js"></script>
 <script src="lib/UnrealBloomPass.js"></script>
-<script src="lib/hands/hands.js"></script>
 <script>
   /* 仅 file:// 本地双击打开时需要内嵌手势资源；http/https 直接用 lib/hands 里的独立文件，
      省掉 25MB 预加载，手机分享打开更快 */
@@ -2507,11 +2505,10 @@ function getGlowTex() {
   return photoGlowTex;
 }
 
-/* 把照片裱进一个金色相框：外金框 + 米色卡纸 + 照片 */
-function framedTexture(url, ratio, cb) {
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
+/* 把照片裱进一个金色相框：外金框 + 米色卡纸 + 照片
+   src 既可以是图片地址，也可以是已加载好的图集 Image（配合 crop 裁切） */
+function framedTexture(src, ratio, cb, crop) {
+  const build = (img) => {
     const ih = 300;
     const iw = Math.round(ih * Math.max(0.62, Math.min(1.7, ratio)));
     const pad = 20, bw = 15, mat = 10;
@@ -2540,17 +2537,29 @@ function framedTexture(url, ratio, cb) {
     rrect(g, pad, pad, cw - 2 * pad, ch - 2 * pad, 4); g.fill();
     /* 照片 */
     const px = (cw - iw) / 2, py = (ch - ih) / 2;
-    g.drawImage(img, px, py, iw, ih);
+    if (crop) g.drawImage(img, crop.x, crop.y, crop.w, crop.h, px, py, iw, ih);
+    else g.drawImage(img, px, py, iw, ih);
 
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
     cb(tex, cw / ch, img);
   };
+  if (src && typeof src === 'object' && src.tagName === 'IMG') {
+    if (src.complete && src.naturalWidth) build(src);
+    else {
+      src.addEventListener('load', () => build(src), { once: true });
+      src.addEventListener('error', () => cb(null, ratio, null), { once: true });
+    }
+    return;
+  }
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => build(img);
   img.onerror = () => cb(null, ratio, null);
-  img.src = url;
+  img.src = src;
 }
 
-function addPhotoSprite(url, ratio) {
+function addPhotoSprite(url, ratio, crop) {
   const mat = new THREE.SpriteMaterial({
     transparent: true, opacity: 1, depthWrite: false, depthTest: false
   });
@@ -2588,7 +2597,7 @@ function addPhotoSprite(url, ratio) {
     mat.color.setHex(0xf7f7f7);   // 照片不参与泛光，保持清晰通透
     mat.needsUpdate = true;
     sp.userData.aspect = aspect;
-  });
+  }, crop);
 
   sp.position.copy(sp.userData.closed);
   const s0 = 1.2;
@@ -2728,8 +2737,25 @@ async function initHandsWithBase(base) {
   handsReady = true;
 }
 
+let handsScriptPromise = null;
+/* 手势库不参与首屏加载：等真正要开摄像头时再加载，避免拖慢开场 */
+function ensureHandsScript() {
+  if (window.Hands) return Promise.resolve();
+  if (!handsScriptPromise) {
+    handsScriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'lib/hands/hands.js';
+      s.onload = () => resolve();
+      s.onerror = () => { handsScriptPromise = null; reject(new Error('手势脚本加载失败')); };
+      document.head.appendChild(s);
+    });
+  }
+  return handsScriptPromise;
+}
+
 async function loadHands() {
   try {
+    await ensureHandsScript();
     if (!window.Hands) throw new Error('手势模型缺失');
     camState.textContent = '正在加载手势模型…';
     const base = await chooseHandsBase();
@@ -2901,9 +2927,17 @@ const audioEl = document.getElementById('audio');
 const audioBtn = document.getElementById('btnMute');
 let started = false, muted = false, musicOn = false, userMuted = false;
 
-audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=2';
+audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=3';
 audioEl.loop = true;
 audioEl.volume = 0.45;
+let audioPrimed = false;
+/* 等首屏与照片图集先加载完，再开始缓冲音乐，避免同时争抢带宽 */
+function primeAudio() {
+  if (audioPrimed) return;
+  audioPrimed = true;
+  audioEl.preload = 'auto';
+  try { audioEl.load(); } catch (e) {}
+}
 /* 没被用户主动点“静音”时，自动纠正被浏览器/环境意外置上的静音状态 */
 function keepAudible() {
   if (userMuted) return;
@@ -2915,6 +2949,7 @@ function keepAudible() {
 function replayMusic() {
   if (!musicOn) return;
   keepAudible();
+  primeAudio();
   try { audioEl.currentTime = 0; } catch (e) {}
   audioEl.play().catch(() => {});
 }
@@ -2927,6 +2962,7 @@ audioEl.addEventListener('timeupdate', () => {
 setInterval(() => {
   if (!musicOn) return;
   keepAudible();
+  primeAudio();
   if (!audioEl.paused) return;
   if (audioEl.ended || !isFinite(audioEl.duration) || audioEl.currentTime >= audioEl.duration - 0.6) replayMusic();
   else audioEl.play().catch(() => {});
@@ -3251,6 +3287,7 @@ async function startAll() {
   musicOn = true;
   muted = false; userMuted = false;
   audioEl.muted = false; audioEl.volume = 0.45;
+  primeAudio();
   try { await audioEl.play(); } catch (e) {}
   syncMuteBtn();
 
@@ -3318,17 +3355,43 @@ if (!IS_LOCAL_PREVIEW) {
   document.getElementById('btnCam').style.display = '';
 }
 (async () => {
+  let done = false;
+  const finish = () => { if (!done) { done = true; primeAudio(); } };
   try {
-    const r = await fetch('images/photos.json', { cache: 'no-store' });
-    if (!r.ok) return;
+    const r = await fetch('images/photos.json?v=3', { cache: 'no-store' });
+    if (!r.ok) { finish(); return; }
     const list = await r.json();
-    if (!Array.isArray(list)) return;
-    list.slice(0, PHOTO_MAX).forEach((p) => {
-      const ratio = p.ratio || (p.w && p.h ? p.w / p.h : 1);
-      photos.push(p.file);
-      addPhotoSprite(p.file + '?v=2', ratio);
+    if (!Array.isArray(list) || !list.length) { finish(); return; }
+    const sliced = list.slice(0, PHOTO_MAX);
+    /* 所有挂饰照片合成一张 127KB 的 WebP 图集：只发 1 个请求，首屏不再排队加载 31 张图 */
+    const atlas = new Image();
+    atlas.decoding = 'async';
+    atlas.fetchPriority = 'high';
+    const atlasReady = new Promise((resolve, reject) => {
+      atlas.onload = resolve;
+      atlas.onerror = reject;
     });
-  } catch (e) {}
+    atlas.src = (sliced[0].atlas || 'images/atlas.webp') + '?v=3';
+    await atlasReady;
+    sliced.forEach((p) => {
+      const ratio = p.ratio || (p.w && p.h ? p.w / p.h : 1);
+      photos.push(p.file + '?v=3');
+      if (p.atlas && p.aw) addPhotoSprite(atlas, ratio, { x: p.x, y: p.y, w: p.aw, h: p.ah });
+      else addPhotoSprite(p.file + '?v=3', ratio);
+    });
+  } catch (e) {
+    /* 图集失败时退回逐张加载 */
+    try {
+      const r2 = await fetch('images/photos.json?v=3', { cache: 'no-store' });
+      const list2 = await r2.json();
+      if (Array.isArray(list2)) list2.slice(0, PHOTO_MAX).forEach((p) => {
+        const ratio = p.ratio || (p.w && p.h ? p.w / p.h : 1);
+        photos.push(p.file + '?v=3');
+        addPhotoSprite(p.file + '?v=3', ratio);
+      });
+    } catch (e2) {}
+  }
+  finish();
 })();
 
 document.getElementById('btnMusic').addEventListener('click', () => {
