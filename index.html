@@ -2317,7 +2317,7 @@ function addPhotoSprite(url, ratio) {
   );
 
   sp.position.copy(sp.userData.closed);
-  const s0 = 1.5;
+  const s0 = 1.2;
   sp.scale.set(s0 * (ratio + 0.24), s0 * 1.08, 1);
 
   photoGroup.add(sp);
@@ -3195,10 +3195,11 @@ function animate() {
     const sp = photoSprites[i];
     sp.position.lerpVectors(sp.userData.closed, sp.userData.open, pOn);
     sp.position.y += Math.sin(t * 0.9 + sp.userData.phase) * 0.12 * pOn;
-    const sc = 1.5 + 2.6 * pOn;
+    const sc = 1.2 + 1.15 * pOn;
     const asp = sp.userData.aspect || (sp.userData.ratio + 0.24);
     sp.scale.set(sc * asp, sc * 1.05, 1);
-    sp.material.opacity = 1;
+    /* 照片做成半透明挂片：不挡住树体，散开时再轻一点 */
+    sp.material.opacity = 0.72 - 0.2 * pOn;
   }
   photoGroup.rotation.y = t * 0.08 * pOn;
   snowMat.uniforms.uTime = snowMat.uniforms.uTime || { value: 0 };
