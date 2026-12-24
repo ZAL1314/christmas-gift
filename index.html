@@ -2285,18 +2285,12 @@ function addPhotoSprite(url, ratio) {
   framedTexture(url, ratio, (tex, aspect) => {
     if (!tex) return;
     mat.map = tex;
-    mat.color.setHex(0xe2e2e2);   // 照片不参与泛光，保持清晰通透
+    mat.color.setHex(0xf7f7f7);   // 照片不参与泛光，保持清晰通透
     mat.needsUpdate = true;
     sp.userData.aspect = aspect;
   });
 
-  /* 照片背后的柔光，像挂在树上的小灯片 */
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: getGlowTex(), transparent: true, opacity: 0.12,
-    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
-  }));
-  glow.scale.set(1.32, 1.42, 1);
-  sp.add(glow);
+  /* 不再给每张照片叠加柔光晕：31 个加色光晕叠在一起会把树本体糊成一片雾 */
 
   /* 合拢时：按树冠表面积做低差异散布，铺满整棵树而不排成螺旋线 */
   const slot = photoSlot++;
