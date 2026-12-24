@@ -35,7 +35,7 @@ function savePhoto(body) {
   let list = [];
   try { list = JSON.parse(fs.readFileSync(PHOTOS_JSON, 'utf8')); } catch (e) { list = []; }
   if (!Array.isArray(list)) list = [];
-  if (list.length >= 24) throw new Error('too many photos');
+  if (list.length >= 40) throw new Error('too many photos');
   let maxN = 0;
   for (const p of list) {
     const mm = /photo-(\d+)\./i.exec(p.file || '');
