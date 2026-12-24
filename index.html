@@ -2592,7 +2592,12 @@ const audioBtn = document.getElementById('btnMute');
 let started = false, muted = false;
 
 audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3';
+audioEl.loop = true;
 audioEl.volume = 0.45;
+audioEl.addEventListener('ended', () => {
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+});
 
 /* 开场飘雪：在信封四周落下一层细雪 */
 (() => {
