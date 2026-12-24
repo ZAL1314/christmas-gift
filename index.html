@@ -2080,7 +2080,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float depth = clamp(-mv.z, 0.2, 500.0);
-  gl_PointSize = clamp(aSize * uSize * (225.0 / depth), 0.0, 20.0);
+  gl_PointSize = clamp(aSize * uSize * (225.0 / depth), 0.0, 30.0);
   vColor = aColor;
   vFade = uFade;
 }
@@ -2093,9 +2093,9 @@ void main() {
   float d = length(uv);
   if (d > 0.5) discard;
   float halo = pow(smoothstep(0.5, 0.0, d), 2.0);
-  float core = smoothstep(0.18, 0.0, d);
-  float a = clamp(halo * 0.85 + core * 0.6, 0.0, 1.0) * vFade;
-  vec3 col = vColor * (0.72 + 0.7 * core);
+  float core = smoothstep(0.22, 0.0, d);
+  float a = clamp(halo * 0.95 + core * 0.85, 0.0, 1.0) * vFade;
+  vec3 col = vColor * (0.9 + 0.95 * core);
   gl_FragColor = vec4(col, a);
 }
 `;
@@ -2103,14 +2103,14 @@ const FW_ACCENTS = [0xff4f7b, 0xffc94a, 0x4fd8ff, 0xb277ff, 0xfff0c0];
 
 function boom(x, y, z) {
   if (bursts.length >= 4) return;
-  const N = IS_MOBILE ? 115 : 175;
+  const N = IS_MOBILE ? 145 : 215;
   const pos = new Float32Array(N * 3);
   const col = new Float32Array(N * 3);
   const size = new Float32Array(N);
   const vel = new Float32Array(N * 3);
-  const cx = x === undefined ? (Math.random() - 0.5) * 10 : x;
-  const cy = y === undefined ? 7 + Math.random() * 6 : y;
-  const cz = z === undefined ? (Math.random() - 0.5) * 10 : z;
+  const cx = x === undefined ? (Math.random() - 0.5) * 9 : x;
+  const cy = y === undefined ? 7.5 + Math.random() * 5.2 : y;
+  const cz = z === undefined ? (Math.random() - 0.5) * 9 : z;
   const base = new THREE.Color(THEMES[themeIndex].ball);
   const accent = new THREE.Color(FW_ACCENTS[Math.floor(Math.random() * FW_ACCENTS.length)]);
   const _tc = new THREE.Color();
@@ -2119,14 +2119,14 @@ function boom(x, y, z) {
     const a = Math.random() * Math.PI * 2;
     const b = Math.acos(2 * Math.random() - 1);
     const u = Math.random();
-    const speed = 4.8 + Math.pow(u, 1.3) * 10.5;
+    const speed = 5.4 + Math.pow(u, 1.22) * 12.8;
     const dx = Math.sin(b) * Math.cos(a), dy = Math.cos(b), dz = Math.sin(b) * Math.sin(a);
     vel[i * 3] = dx * speed;
     vel[i * 3 + 1] = dy * speed;
     vel[i * 3 + 2] = dz * speed;
-    size[i] = 0.50 + Math.random() * 0.70;
-    _tc.copy(base).lerp(accent, Math.random() * 0.65);
-    _tc.multiplyScalar(0.85 + Math.random() * 0.3);
+    size[i] = 0.76 + Math.random() * 1.05;
+    _tc.copy(base).lerp(accent, Math.random() * 0.72);
+    _tc.multiplyScalar(0.95 + Math.random() * 0.35);
     col[i * 3] = _tc.r; col[i * 3 + 1] = _tc.g; col[i * 3 + 2] = _tc.b;
   }
   const g = new THREE.BufferGeometry();
@@ -2134,9 +2134,9 @@ function boom(x, y, z) {
   g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   const m = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 1.05 }, uFade: { value: 1 } },
+    uniforms: { uSize: { value: 1.32 }, uFade: { value: 1 } },
     vertexShader: FW_VERT, fragmentShader: FW_FRAG,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
   });
   const pts = new THREE.Points(g, m);
   pts.frustumCulled = false;
@@ -2307,14 +2307,13 @@ function addPhotoSprite(url, ratio) {
     Math.sin(ac) * rc
   );
 
-  /* 张手后：绕树均匀散开成一圈错落的照片星环 */
-  const ao = slot * 2.39996322973 + 1.05;
-  const ro = 3.0 + 3.4 * (((slot * 0.61803398875) + 0.31) % 1);
-  const ho = (slot * 0.38196601125 + 0.17) % 1;
+  /* 张手后：沿各自在树冠上的方向向外飞散，和光点一起散开，并跟着手掌移动 */
+  const oa = ac + (hash01(slot + 23) - 0.5) * 0.55;
+  const openR = Math.min(9.8, rc * 1.15 + 2.2 + 2.2 * hash01(slot + 29));
   sp.userData.open = new THREE.Vector3(
-    Math.cos(ao) * ro,
-    2.6 + 8.6 * ho,
-    Math.sin(ao) * ro
+    Math.cos(oa) * openR,
+    sp.userData.closed.y + (hash01(slot + 31) - 0.5) * 4.2 + 0.35,
+    Math.sin(oa) * openR
   );
 
   sp.position.copy(sp.userData.closed);
@@ -2506,7 +2505,9 @@ function onResults(res) {
   const pinchRatio = dist(lm[4], lm[8]) / s;
   const isPinch = pinchRatio < 0.32 && count <= 3;
   const isOpen = count >= 4;
-  const isFist = count <= 1;
+  /* 握拳时拇指有时会被判成“竖起”，用指尖到手腕的平均距离兜底，避免握拳没触发 */
+  const tipAvg = (dist(lm[8], lm[0]) + dist(lm[12], lm[0]) + dist(lm[16], lm[0]) + dist(lm[20], lm[0])) / (4 * s);
+  const isFist = count <= 1 || (count <= 2 && tipAvg < 1.15);
 
   let gesture = '待机';
 
@@ -2532,7 +2533,11 @@ function onResults(res) {
       state.scatterTarget = 0;
       if (!state.fistEdge) {
         state.fistEdge = true;
-        boom();
+        /* 握拳双连发：一高一低两团，比单发更明显 */
+        boom((Math.random() - 0.5) * 4.5, 8.4 + Math.random() * 2.6, (Math.random() - 0.5) * 5.5);
+        setTimeout(() => {
+          if (state.scatterTarget === 0) boom((Math.random() - 0.5) * 7, 10.2 + Math.random() * 2.8, (Math.random() - 0.5) * 7);
+        }, 150);
       }
     } else {
       gesture = '过渡';
@@ -2592,14 +2597,29 @@ const envEl = document.getElementById('envelope');
 const introFlash = document.getElementById('introFlash');
 const audioEl = document.getElementById('audio');
 const audioBtn = document.getElementById('btnMute');
-let started = false, muted = false;
+let started = false, muted = false, musicOn = false;
 
 audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3';
 audioEl.loop = true;
 audioEl.volume = 0.45;
-audioEl.addEventListener('ended', () => {
-  audioEl.currentTime = 0;
+function replayMusic() {
+  if (!musicOn) return;
+  try { audioEl.currentTime = 0; } catch (e) {}
   audioEl.play().catch(() => {});
+}
+audioEl.addEventListener('ended', replayMusic);
+/* 有些浏览器/手机在播完时不会正确触发 loop，这里临结尾主动接上并做定时兜底 */
+audioEl.addEventListener('timeupdate', () => {
+  if (!musicOn || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+  if (audioEl.currentTime >= audioEl.duration - 0.18) replayMusic();
+});
+setInterval(() => {
+  if (!musicOn || !audioEl.paused) return;
+  if (audioEl.ended || !isFinite(audioEl.duration) || audioEl.currentTime >= audioEl.duration - 0.6) replayMusic();
+  else audioEl.play().catch(() => {});
+}, 900);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && musicOn && audioEl.paused) audioEl.play().catch(() => {});
 });
 
 /* 开场飘雪：在信封四周落下一层细雪 */
@@ -2909,6 +2929,7 @@ async function startAll() {
   setTimeout(() => { startLayer.style.display = 'none'; }, 2600);
   document.getElementById('hint').textContent = '上传照片挂上树 · 鼠标拖拽旋转 · 滚轮缩放 · 双击放烟花';
 
+  musicOn = true;
   try { await audioEl.play(); } catch (e) {}
   syncMuteBtn();
 
@@ -2996,6 +3017,8 @@ document.getElementById('musicInput').addEventListener('change', (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   audioEl.src = URL.createObjectURL(f);
+  audioEl.loop = true;
+  musicOn = true;
   audioEl.play().catch(() => {});
   toast('已换上新音乐');
 });
