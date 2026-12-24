@@ -2183,8 +2183,10 @@ function updateBursts(dt) {
 const photos = [];
 const photoSprites = [];
 const photoGroup = new THREE.Group();
+/* 照片单独放在一个场景里，等泛光后期完成后再叠加渲染，避免 31 张相框的亮部把整棵树泛光糊掉 */
+const photoScene = new THREE.Scene();
 photoGroup.visible = false;
-scene.add(photoGroup);
+photoScene.add(photoGroup);
 const photoLayer = document.getElementById('photoLayer');
 const photoBig = document.getElementById('photoBig');
 let photoIndex = -1;
@@ -2283,7 +2285,7 @@ function addPhotoSprite(url, ratio) {
   framedTexture(url, ratio, (tex, aspect) => {
     if (!tex) return;
     mat.map = tex;
-    mat.color.setHex(0xb2b2b2);   // 压一点亮度，别让泛光把照片糊成一团白
+    mat.color.setHex(0xe2e2e2);   // 照片不参与泛光，保持清晰通透
     mat.needsUpdate = true;
     sp.userData.aspect = aspect;
   });
@@ -3224,6 +3226,14 @@ function animate() {
 
   if (composer) composer.render();
   else renderer.render(scene, camera);
+  /* 泛光完成后单独叠加照片层：照片保持清晰，树本体也不会被相框亮部泛光糊掉 */
+  if (photoGroup.visible) {
+    const prevAuto = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(null);
+    renderer.render(photoScene, camera);
+    renderer.autoClear = prevAuto;
+  }
 }
 /* 预编译：把礼盒、光带和烟花用到的着色器在页面加载时就编译好，
    避免信笺消失后它们第一次出现时触发 1～2 秒的首次编译卡顿 */
