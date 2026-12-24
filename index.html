@@ -2239,7 +2239,11 @@ void main() {
 }
 `;
 function triggerEasterEgg() {
-  if (!started || heartFx) return;
+  if (!started) return;
+  /* 彩蛋：跳到单独的 3D 光粒爱心页面 */
+  window.location.href = 'heart.html';
+  return;
+  if (heartFx) return;
   camera.updateMatrixWorld();
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
