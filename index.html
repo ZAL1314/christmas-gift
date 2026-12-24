@@ -2252,13 +2252,17 @@ function openHeartPage() {
   heartOpen = true;
   const fr = document.createElement('iframe');
   fr.id = 'heartFrame';
-  fr.src = 'heart.html?embed=1';
-  fr.setAttribute('allow', 'autoplay; fullscreen');
+  fr.src = 'heart.html?embed=1&v=4';
+  fr.setAttribute('allow', 'autoplay; fullscreen; camera');
   fr.setAttribute('title', '3D 光粒爱心');
   fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (err) {} });
   document.body.appendChild(fr);
   heartFrameEl = fr;
   requestAnimationFrame(() => fr.classList.add('show'));
+  /* 彩蛋里也要能用手势：确保主页的摄像头和手势识别已经开启，识别结果会同步给彩蛋页 */
+  try {
+    if (!cameraOn && !cameraStarting && typeof startCameraAfterIntro === 'function') startCameraAfterIntro();
+  } catch (err) {}
   /* 彩蛋用整屏浮层打开，主页的 BGM 继续播放不中断 */
   musicOn = true;
   keepAudible();
@@ -2833,11 +2837,22 @@ function loopHands() {
   setTimeout(loopHands, 34);
 }
 
+function postHeartHand(lm) {
+  if (!heartOpen || !heartFrameEl || !heartFrameEl.contentWindow) return;
+  try {
+    heartFrameEl.contentWindow.postMessage({
+      type: 'heart-hand',
+      lm: lm ? lm.map((p) => ({ x: p.x, y: p.y, z: p.z || 0 })) : null
+    }, '*');
+  } catch (err) {}
+}
+
 function onResults(res) {
   const w = skelCanvas.width, h = skelCanvas.height;
   skelCtx.clearRect(0, 0, w, h);
 
   const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+  postHeartHand(lm || null);
   if (!lm) {
     if (state.handSeenAt && Date.now() - state.handSeenAt > 300) {
       state.scatterTarget = 0;
