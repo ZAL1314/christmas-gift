@@ -327,7 +327,8 @@
     #hint { bottom: 62px; font-size: 10.5px; }
   }
 </style>
-<!-- 背景音乐：万乐体&鱼骨妹+-+冬与你.mp3（等照片图集就绪后再开始预加载，避免抢占首屏带宽） -->
+<!-- 首屏就并行下载照片图集，不等脚本执行 -->
+<link rel="preload" as="image" href="images/atlas.webp?v=4" fetchpriority="high" />
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -3354,16 +3355,14 @@ if (!IS_LOCAL_PREVIEW) {
   document.getElementById('btnMusic').style.display = 'none';
   document.getElementById('btnCam').style.display = '';
 }
+/* 照片元数据直接内联，省掉一次 photos.json 请求；图集已由 <head> 里的 preload 提前开始下载 */
+const PHOTO_META = [{"file":"images/photo-01.jpg","ratio":1.77305,"atlas":"images/atlas.webp","x":0,"y":0,"aw":150,"ah":85},{"file":"images/photo-02.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":154,"y":0,"aw":150,"ah":112},{"file":"images/photo-03.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":308,"y":0,"aw":150,"ah":112},{"file":"images/photo-04.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":462,"y":0,"aw":150,"ah":112},{"file":"images/photo-05.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":616,"y":0,"aw":150,"ah":112},{"file":"images/photo-06.jpg","ratio":0.75,"atlas":"images/atlas.webp","x":0,"y":116,"aw":112,"ah":150},{"file":"images/photo-07.jpg","ratio":1.457726,"atlas":"images/atlas.webp","x":116,"y":116,"aw":150,"ah":103},{"file":"images/photo-08.jpg","ratio":0.864,"atlas":"images/atlas.webp","x":270,"y":116,"aw":130,"ah":150},{"file":"images/photo-09.jpg","ratio":1.77305,"atlas":"images/atlas.webp","x":404,"y":116,"aw":150,"ah":85},{"file":"images/photo-10.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":558,"y":116,"aw":150,"ah":112},{"file":"images/photo-11.jpg","ratio":0.752,"atlas":"images/atlas.webp","x":712,"y":116,"aw":113,"ah":150},{"file":"images/photo-12.jpg","ratio":0.748,"atlas":"images/atlas.webp","x":0,"y":270,"aw":112,"ah":150},{"file":"images/photo-13.jpg","ratio":0.75,"atlas":"images/atlas.webp","x":116,"y":270,"aw":112,"ah":150},{"file":"images/photo-14.jpg","ratio":1.02459,"atlas":"images/atlas.webp","x":232,"y":270,"aw":150,"ah":146},{"file":"images/photo-15.jpg","ratio":0.564,"atlas":"images/atlas.webp","x":386,"y":270,"aw":85,"ah":150},{"file":"images/photo-16.jpg","ratio":0.464,"atlas":"images/atlas.webp","x":475,"y":270,"aw":70,"ah":150},{"file":"images/photo-17.jpg","ratio":1.77305,"atlas":"images/atlas.webp","x":549,"y":270,"aw":150,"ah":85},{"file":"images/photo-18.jpg","ratio":0.564,"atlas":"images/atlas.webp","x":703,"y":270,"aw":85,"ah":150},{"file":"images/photo-19.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":0,"y":424,"aw":150,"ah":112},{"file":"images/photo-20.jpg","ratio":0.75,"atlas":"images/atlas.webp","x":154,"y":424,"aw":112,"ah":150},{"file":"images/photo-21.jpg","ratio":0.464,"atlas":"images/atlas.webp","x":270,"y":424,"aw":70,"ah":150},{"file":"images/photo-22.jpg","ratio":0.464,"atlas":"images/atlas.webp","x":344,"y":424,"aw":70,"ah":150},{"file":"images/photo-23.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":418,"y":424,"aw":150,"ah":112},{"file":"images/photo-24.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":572,"y":424,"aw":150,"ah":112},{"file":"images/photo-25.jpg","ratio":0.46,"atlas":"images/atlas.webp","x":726,"y":424,"aw":69,"ah":150},{"file":"images/photo-26.jpg","ratio":0.464,"atlas":"images/atlas.webp","x":0,"y":578,"aw":70,"ah":150},{"file":"images/photo-27.jpg","ratio":1.333333,"atlas":"images/atlas.webp","x":74,"y":578,"aw":150,"ah":112},{"file":"images/photo-28.jpg","ratio":0.75,"atlas":"images/atlas.webp","x":228,"y":578,"aw":112,"ah":150},{"file":"images/photo-29.jpg","ratio":0.563003,"atlas":"images/atlas.webp","x":344,"y":578,"aw":84,"ah":150},{"file":"images/photo-30.jpg","ratio":0.564,"atlas":"images/atlas.webp","x":432,"y":578,"aw":85,"ah":150},{"file":"images/photo-31.jpg","ratio":1.77619,"atlas":"images/atlas.webp","x":521,"y":578,"aw":150,"ah":84}];
 (async () => {
   let done = false;
   const finish = () => { if (!done) { done = true; primeAudio(); } };
   try {
-    const r = await fetch('images/photos.json?v=3', { cache: 'no-store' });
-    if (!r.ok) { finish(); return; }
-    const list = await r.json();
-    if (!Array.isArray(list) || !list.length) { finish(); return; }
-    const sliced = list.slice(0, PHOTO_MAX);
-    /* 所有挂饰照片合成一张 127KB 的 WebP 图集：只发 1 个请求，首屏不再排队加载 31 张图 */
+    const sliced = PHOTO_META.slice(0, PHOTO_MAX);
+    if (!sliced.length) { finish(); return; }
     const atlas = new Image();
     atlas.decoding = 'async';
     atlas.fetchPriority = 'high';
@@ -3371,7 +3370,7 @@ if (!IS_LOCAL_PREVIEW) {
       atlas.onload = resolve;
       atlas.onerror = reject;
     });
-    atlas.src = (sliced[0].atlas || 'images/atlas.webp') + '?v=3';
+    atlas.src = (sliced[0].atlas || 'images/atlas.webp') + '?v=4';
     await atlasReady;
     sliced.forEach((p) => {
       const ratio = p.ratio || (p.w && p.h ? p.w / p.h : 1);
@@ -3380,7 +3379,6 @@ if (!IS_LOCAL_PREVIEW) {
       else addPhotoSprite(p.file + '?v=3', ratio);
     });
   } catch (e) {
-    /* 图集失败时退回逐张加载 */
     try {
       const r2 = await fetch('images/photos.json?v=3', { cache: 'no-store' });
       const list2 = await r2.json();
