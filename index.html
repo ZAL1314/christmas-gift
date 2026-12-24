@@ -2894,13 +2894,22 @@ const envEl = document.getElementById('envelope');
 const introFlash = document.getElementById('introFlash');
 const audioEl = document.getElementById('audio');
 const audioBtn = document.getElementById('btnMute');
-let started = false, muted = false, musicOn = false;
+let started = false, muted = false, musicOn = false, userMuted = false;
 
 audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3';
 audioEl.loop = true;
 audioEl.volume = 0.45;
+/* 没被用户主动点“静音”时，自动纠正被浏览器/环境意外置上的静音状态 */
+function keepAudible() {
+  if (userMuted) return;
+  let changed = false;
+  if (audioEl.muted) { audioEl.muted = false; changed = true; }
+  if (audioEl.volume < 0.05) { audioEl.volume = 0.45; changed = true; }
+  if (changed && typeof syncMuteBtn === 'function') syncMuteBtn();
+}
 function replayMusic() {
   if (!musicOn) return;
+  keepAudible();
   try { audioEl.currentTime = 0; } catch (e) {}
   audioEl.play().catch(() => {});
 }
@@ -2911,12 +2920,17 @@ audioEl.addEventListener('timeupdate', () => {
   if (audioEl.currentTime >= audioEl.duration - 0.18) replayMusic();
 });
 setInterval(() => {
-  if (!musicOn || !audioEl.paused) return;
+  if (!musicOn) return;
+  keepAudible();
+  if (!audioEl.paused) return;
   if (audioEl.ended || !isFinite(audioEl.duration) || audioEl.currentTime >= audioEl.duration - 0.6) replayMusic();
   else audioEl.play().catch(() => {});
 }, 900);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && musicOn && audioEl.paused) audioEl.play().catch(() => {});
+  if (!document.hidden && musicOn) {
+    keepAudible();
+    if (audioEl.paused) audioEl.play().catch(() => {});
+  }
 });
 
 /* 开场飘雪：在信封四周落下一层细雪 */
@@ -3230,6 +3244,8 @@ async function startAll() {
   document.getElementById('hint').textContent = '上传照片挂上树 · 鼠标拖拽旋转 · 滚轮缩放 · 双击放烟花';
 
   musicOn = true;
+  muted = false; userMuted = false;
+  audioEl.muted = false; audioEl.volume = 0.45;
   try { await audioEl.play(); } catch (e) {}
   syncMuteBtn();
 
@@ -3255,7 +3271,7 @@ function toast(text) {
 }
 
 function syncMuteBtn() {
-  audioBtn.textContent = muted || audioEl.muted ? '取消静音' : '静音';
+  audioBtn.textContent = (userMuted || muted || audioEl.muted) ? '取消静音' : '静音';
 }
 
 document.getElementById('btnTheme').addEventListener('click', () => applyTheme(themeIndex + 1));
@@ -3319,14 +3335,17 @@ document.getElementById('musicInput').addEventListener('change', (e) => {
   audioEl.src = URL.createObjectURL(f);
   audioEl.loop = true;
   musicOn = true;
+  muted = false; userMuted = false; audioEl.muted = false;
+  syncMuteBtn();
   audioEl.play().catch(() => {});
   toast('已换上新音乐');
 });
 
 audioBtn.addEventListener('click', () => {
   muted = !muted;
+  userMuted = muted;
   audioEl.muted = muted;
-  if (!muted) audioEl.play().catch(() => {});
+  if (!muted) { audioEl.muted = false; audioEl.volume = 0.45; audioEl.play().catch(() => {}); }
   syncMuteBtn();
 });
 
