@@ -227,9 +227,9 @@
   .letter-rule { width: 100%; height: 1px; margin: 13px 0 17px; background: linear-gradient(90deg, transparent, rgba(150,105,55,.55), transparent); }
   .letter-body {
     width: 100%; text-align: left; font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
-    font-size: clamp(14px, 2vw, 16.5px); line-height: 2.02; letter-spacing: .06em; color: #4f3324;
+    font-size: clamp(14px, 2vw, 16.5px); line-height: 1.86; letter-spacing: .05em; color: #4f3324;
   }
-  .letter-body p { margin: 0 0 4px; }
+  .letter-body p { margin: 0 0 2px; }
   .letter-sign {
     align-self: flex-end; margin-top: 8px; color: #8a4a34;
     font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
@@ -243,7 +243,9 @@
   #start.open .letter-body p:nth-child(4) { animation-delay: 1.18s; }
   #start.open .letter-body p:nth-child(5) { animation-delay: 1.38s; }
   #start.open .letter-body p:nth-child(6) { animation-delay: 1.58s; }
-  #start.open .letter-sign { animation-delay: 1.78s; }
+  #start.open .letter-body p:nth-child(7) { animation-delay: 1.78s; }
+  #start.open .letter-body p:nth-child(8) { animation-delay: 1.98s; }
+  #start.open .letter-sign { animation-delay: 2.18s; }
   @keyframes lnIn { to { opacity: 1; transform: translateY(0); } }
 
   #btnStart {
@@ -253,7 +255,7 @@
     color: #fff4de; background: linear-gradient(150deg, #d04a41 0%, #9a2426 58%, #74131a 100%);
     box-shadow: 0 12px 30px rgba(140,26,30,.45), 0 0 36px rgba(255,176,116,.28), inset 0 1px 0 rgba(255,244,220,.45);
     transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
-    opacity: 0; animation: lnIn .75s ease 1.98s forwards;
+    opacity: 0; animation: lnIn .75s ease 2.38s forwards;
   }
   #btnStart:hover { transform: translateY(-2px) scale(1.035); filter: brightness(1.08); box-shadow: 0 16px 40px rgba(140,26,30,.5), 0 0 54px rgba(255,190,130,.5), inset 0 1px 0 rgba(255,244,220,.5); }
   #btnStart .btn-star { margin-right: 8px; color: #ffe2a6; }
@@ -378,14 +380,16 @@
     <div class="letter-title">写给你的圣诞夜</div>
     <div class="letter-rule"></div>
     <div class="letter-body">
-      <p>亲爱的你：</p>
-      <p>见字如面。</p>
-      <p>不知道你最近过得好不好，</p>
-      <p>但想在这个冬天，送你一棵会发光的树。</p>
+      <p>小祎同志：</p>
+      <p>见字如面，展信舒颜</p>
+      <p>今年的圣诞是没办法见面啦，</p>
+      <p>但是在这个冬天，送你一棵会发光的圣诞树。</p>
       <p>把想说的话挂满枝头，</p>
       <p>愿它替我说一句：圣诞快乐。</p>
+      <p>希望未来的某一天我们可以一起度过圣诞，</p>
+      <p>我们可以一起去看雪去看真的圣诞树。</p>
     </div>
-    <div class="letter-sign ln">—— 惦记着你的我</div>
+    <div class="letter-sign ln">—— 小赵同志</div>
     <button id="btnStart"><span class="btn-star">✦</span>推门进入圣诞夜</button>
   </div>
 
