@@ -328,7 +328,7 @@
   }
 </style>
 <!-- 让打包/发布工具能静态发现背景音乐，别删 -->
-<link rel="preload" as="audio" href="万乐体&鱼骨妹+-+冬与你.mp3" type="audio/mpeg" />
+<link rel="preload" as="audio" href="万乐体&鱼骨妹+-+冬与你.mp3?v=2" type="audio/mpeg" />
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -2510,6 +2510,7 @@ function getGlowTex() {
 /* 把照片裱进一个金色相框：外金框 + 米色卡纸 + 照片 */
 function framedTexture(url, ratio, cb) {
   const img = new Image();
+  img.decoding = 'async';
   img.onload = () => {
     const ih = 300;
     const iw = Math.round(ih * Math.max(0.62, Math.min(1.7, ratio)));
@@ -2900,7 +2901,7 @@ const audioEl = document.getElementById('audio');
 const audioBtn = document.getElementById('btnMute');
 let started = false, muted = false, musicOn = false, userMuted = false;
 
-audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3';
+audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=2';
 audioEl.loop = true;
 audioEl.volume = 0.45;
 /* 没被用户主动点“静音”时，自动纠正被浏览器/环境意外置上的静音状态 */
@@ -3325,7 +3326,7 @@ if (!IS_LOCAL_PREVIEW) {
     list.slice(0, PHOTO_MAX).forEach((p) => {
       const ratio = p.ratio || (p.w && p.h ? p.w / p.h : 1);
       photos.push(p.file);
-      addPhotoSprite(p.file, ratio);
+      addPhotoSprite(p.file + '?v=2', ratio);
     });
   } catch (e) {}
 })();

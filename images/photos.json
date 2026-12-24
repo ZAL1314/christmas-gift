@@ -1,171 +1,171 @@
 [
   {
     "file": "images/photo-01.jpg",
-    "ratio": 1.775701,
-    "w": 760,
-    "h": 428
+    "ratio": 1.77305,
+    "w": 500,
+    "h": 282
   },
   {
     "file": "images/photo-02.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-03.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-04.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-05.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-06.jpg",
     "ratio": 0.75,
-    "w": 570,
-    "h": 760
+    "w": 375,
+    "h": 500
   },
   {
     "file": "images/photo-07.jpg",
-    "ratio": 1.455939,
-    "w": 760,
-    "h": 522
+    "ratio": 1.457726,
+    "w": 500,
+    "h": 343
   },
   {
     "file": "images/photo-08.jpg",
-    "ratio": 0.864474,
-    "w": 657,
-    "h": 760
+    "ratio": 0.864,
+    "w": 432,
+    "h": 500
   },
   {
     "file": "images/photo-09.jpg",
-    "ratio": 1.775701,
-    "w": 760,
-    "h": 428
+    "ratio": 1.77305,
+    "w": 500,
+    "h": 282
   },
   {
     "file": "images/photo-10.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-11.jpg",
-    "ratio": 0.752632,
-    "w": 572,
-    "h": 760
+    "ratio": 0.752,
+    "w": 376,
+    "h": 500
   },
   {
     "file": "images/photo-12.jpg",
-    "ratio": 0.748684,
-    "w": 569,
-    "h": 760
+    "ratio": 0.748,
+    "w": 374,
+    "h": 500
   },
   {
     "file": "images/photo-13.jpg",
     "ratio": 0.75,
-    "w": 570,
-    "h": 760
+    "w": 375,
+    "h": 500
   },
   {
     "file": "images/photo-14.jpg",
-    "ratio": 1.024259,
-    "w": 760,
-    "h": 742
+    "ratio": 1.02459,
+    "w": 500,
+    "h": 488
   },
   {
     "file": "images/photo-15.jpg",
-    "ratio": 0.563158,
-    "w": 428,
-    "h": 760
+    "ratio": 0.564,
+    "w": 282,
+    "h": 500
   },
   {
     "file": "images/photo-16.jpg",
-    "ratio": 0.463158,
-    "w": 352,
-    "h": 760
+    "ratio": 0.464,
+    "w": 232,
+    "h": 500
   },
   {
     "file": "images/photo-17.jpg",
-    "ratio": 1.775701,
-    "w": 760,
-    "h": 428
+    "ratio": 1.77305,
+    "w": 500,
+    "h": 282
   },
   {
     "file": "images/photo-18.jpg",
-    "ratio": 0.563158,
-    "w": 428,
-    "h": 760
+    "ratio": 0.564,
+    "w": 282,
+    "h": 500
   },
   {
     "file": "images/photo-19.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-20.jpg",
     "ratio": 0.75,
-    "w": 570,
-    "h": 760
+    "w": 375,
+    "h": 500
   },
   {
     "file": "images/photo-21.jpg",
-    "ratio": 0.463158,
-    "w": 352,
-    "h": 760
+    "ratio": 0.464,
+    "w": 232,
+    "h": 500
   },
   {
     "file": "images/photo-22.jpg",
-    "ratio": 0.463158,
-    "w": 352,
-    "h": 760
+    "ratio": 0.464,
+    "w": 232,
+    "h": 500
   },
   {
     "file": "images/photo-23.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-24.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-25.jpg",
-    "ratio": 0.459211,
-    "w": 349,
-    "h": 760
+    "ratio": 0.46,
+    "w": 230,
+    "h": 500
   },
   {
     "file": "images/photo-26.jpg",
-    "ratio": 0.463158,
-    "w": 352,
-    "h": 760
+    "ratio": 0.464,
+    "w": 232,
+    "h": 500
   },
   {
     "file": "images/photo-27.jpg",
     "ratio": 1.333333,
-    "w": 760,
-    "h": 570
+    "w": 500,
+    "h": 375
   },
   {
     "file": "images/photo-28.jpg",
     "ratio": 0.75,
-    "w": 570,
-    "h": 760
+    "w": 375,
+    "h": 500
   },
   {
     "file": "images/photo-29.jpg",
@@ -175,9 +175,9 @@
   },
   {
     "file": "images/photo-30.jpg",
-    "ratio": 0.563158,
-    "w": 428,
-    "h": 760
+    "ratio": 0.564,
+    "w": 282,
+    "h": 500
   },
   {
     "file": "images/photo-31.jpg",
