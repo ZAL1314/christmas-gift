@@ -218,14 +218,26 @@
       musicBtn.classList.toggle('playing', on);
       musicBtn.textContent = on ? '♪ 音乐' : '♪ 开启音乐';
     }
+    function usePlaybackSession() {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    }
     function keepAudible() {
       if (audioEl.muted) audioEl.muted = false;
       if (audioEl.volume < 0.05) audioEl.volume = 0.45;
     }
     function playMusic() {
       if (!musicWanted) return;
+      usePlaybackSession();
       keepAudible();
-      audioEl.play().then(syncMusicBtn).catch(() => {});
+      const p = audioEl.play();
+      if (p && p.then) p.then(syncMusicBtn).catch(() => {});
+    }
+    function kickWechatAudio() {
+      try {
+        if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+          window.WeixinJSBridge.invoke('getNetworkType', {}, () => playMusic());
+        }
+      } catch (e) {}
     }
     function replayMusic() {
       if (!musicWanted) return;
@@ -233,10 +245,11 @@
       try { audioEl.currentTime = 0; } catch (err) {}
       audioEl.play().catch(() => {});
     }
-    audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=3';
+    audioEl.src = 'music/winter-with-you.mp3?v=1';
     audioEl.loop = true;
     audioEl.volume = 0.45;
     audioEl.addEventListener('play', syncMusicBtn);
+    audioEl.addEventListener('playing', syncMusicBtn);
     audioEl.addEventListener('pause', syncMusicBtn);
     audioEl.addEventListener('ended', replayMusic);
     audioEl.addEventListener('timeupdate', () => {
@@ -250,6 +263,9 @@
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
     window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('click', unlock, true);
+    document.addEventListener('WeixinJSBridgeReady', () => { kickWechatAudio(); unlock(); });
+    window.addEventListener('WeixinJSBridgeReady', () => { kickWechatAudio(); unlock(); });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && musicWanted && audioEl.paused) playMusic();
     });
@@ -267,6 +283,7 @@
       else audioEl.play().catch(() => {});
     }, 900);
     playMusic();
+    kickWechatAudio();
     syncMusicBtn();
   }
 

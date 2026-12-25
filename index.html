@@ -278,6 +278,7 @@
     padding: 9px 20px; border-radius: 24px; font-size: 12.5px; letter-spacing: .12em;
     background: rgba(12,18,34,.85); border: 1px solid rgba(140,190,255,.28);
     color: #cfe2ff; opacity: 0; transition: .35s; pointer-events: none; z-index: 20;
+    max-width: 86vw; text-align: center; line-height: 1.6;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -2252,7 +2253,7 @@ function openHeartPage() {
   heartOpen = true;
   const fr = document.createElement('iframe');
   fr.id = 'heartFrame';
-  fr.src = 'heart.html?embed=1&v=4';
+  fr.src = 'heart.html?embed=1&v=5';
   fr.setAttribute('allow', 'autoplay; fullscreen; camera');
   fr.setAttribute('title', '3D 光粒爱心');
   fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (err) {} });
@@ -2995,8 +2996,15 @@ const introFlash = document.getElementById('introFlash');
 const audioEl = document.getElementById('audio');
 const audioBtn = document.getElementById('btnMute');
 let started = false, muted = false, musicOn = false, userMuted = false;
+let mobileSoundTipShown = false;
 
-audioEl.src = '万乐体&鱼骨妹+-+冬与你.mp3?v=3';
+/* iOS 侧边静音键会掐掉网页音频：支持 AudioSession 的浏览器声明成媒体播放 */
+function usePlaybackSession() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+}
+usePlaybackSession();
+
+audioEl.src = 'music/winter-with-you.mp3?v=1';
 audioEl.loop = true;
 audioEl.volume = 0.45;
 let audioPrimed = false;
@@ -3015,21 +3023,68 @@ function keepAudible() {
   if (audioEl.volume < 0.05) { audioEl.volume = 0.45; changed = true; }
   if (changed && typeof syncMuteBtn === 'function') syncMuteBtn();
 }
+function playAudioInGesture() {
+  if (!musicOn || userMuted) return;
+  usePlaybackSession();
+  keepAudible();
+  if (audioEl.paused) {
+    try {
+      const p = audioEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  } else if (audioEl.volume < 0.05) {
+    audioEl.volume = 0.45;
+  }
+}
+/* 微信内置浏览器里，在 WeixinJSBridge 里再 play 一次能解决部分机型点按钮也不出声的问题 */
+function kickWechatAudio() {
+  try {
+    if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+      window.WeixinJSBridge.invoke('getNetworkType', {}, () => playAudioInGesture());
+    }
+  } catch (e) {}
+}
 function replayMusic() {
   if (!musicOn) return;
+  usePlaybackSession();
   keepAudible();
   primeAudio();
   try { audioEl.currentTime = 0; } catch (e) {}
   audioEl.play().catch(() => {});
 }
 audioEl.addEventListener('ended', replayMusic);
+audioEl.addEventListener('play', syncMuteBtn);
+audioEl.addEventListener('playing', syncMuteBtn);
+audioEl.addEventListener('pause', syncMuteBtn);
+audioEl.addEventListener('error', () => {
+  if (musicOn) toast('音乐加载失败，点一下屏幕重试', 2600);
+});
 /* 有些浏览器/手机在播完时不会正确触发 loop，这里临结尾主动接上并做定时兜底 */
 audioEl.addEventListener('timeupdate', () => {
   if (!musicOn || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
   if (audioEl.currentTime >= audioEl.duration - 0.18) replayMusic();
 });
+/* 手机浏览器（尤其微信内置浏览器）常常会拦第一次自动播放：
+   任何一次点按/触摸都顺手把音乐接上，避免一直静音 */
+function bindAudioUnlock() {
+  if (bindAudioUnlock._done) return;
+  bindAudioUnlock._done = true;
+  const kick = (e) => {
+    if (e && e.target && e.target.closest && e.target.closest('#btnMute')) return;
+    if (musicOn && audioEl.paused && !userMuted) playAudioInGesture();
+  };
+  window.addEventListener('pointerdown', kick, true);
+  window.addEventListener('touchstart', kick, { capture: true, passive: true });
+  window.addEventListener('click', kick, true);
+  window.addEventListener('keydown', kick, true);
+  const wxKick = () => { kickWechatAudio(); if (musicOn && audioEl.paused && !userMuted) playAudioInGesture(); };
+  document.addEventListener('WeixinJSBridgeReady', wxKick);
+  window.addEventListener('WeixinJSBridgeReady', wxKick);
+}
+bindAudioUnlock();
 setInterval(() => {
   if (!musicOn) return;
+  usePlaybackSession();
   keepAudible();
   primeAudio();
   if (!audioEl.paused) return;
@@ -3041,6 +3096,9 @@ document.addEventListener('visibilitychange', () => {
     keepAudible();
     if (audioEl.paused) audioEl.play().catch(() => {});
   }
+});
+window.addEventListener('pageshow', () => {
+  if (musicOn) { keepAudible(); if (audioEl.paused) audioEl.play().catch(() => {}); }
 });
 
 /* 开场飘雪：在信封四周落下一层细雪 */
@@ -3356,9 +3414,26 @@ async function startAll() {
   musicOn = true;
   muted = false; userMuted = false;
   audioEl.muted = false; audioEl.volume = 0.45;
-  primeAudio();
-  try { await audioEl.play(); } catch (e) {}
+  usePlaybackSession();
+  /* 直接在点击手势里 play，不要先 load() 打断，否则部分手机浏览器会拒绝出声 */
+  if (!audioPrimed) { audioPrimed = true; audioEl.preload = 'auto'; }
+  try { await audioEl.play(); } catch (e) { playAudioInGesture(); }
+  kickWechatAudio();
   syncMuteBtn();
+  /* 手机端首次进入提示一下：iPhone 侧边静音键会让网页音频完全没声 */
+  if (!mobileSoundTipShown) {
+    mobileSoundTipShown = true;
+    setTimeout(() => {
+      if (!musicOn) return;
+      const touch = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (audioEl.paused && touch) {
+        toast('请点一下屏幕任意位置开启音乐', 3200);
+      } else if (apple && !audioEl.paused) {
+        toast('如果没声音，请关掉手机侧边静音键并调大媒体音量', 3600);
+      }
+    }, 1200);
+  }
 
   /* 本机与公网都在开场动画结束后自动开启摄像头；模型加载完成前会显示提示 */
   setTimeout(() => { startCameraAfterIntro(); }, 6500);
@@ -3373,15 +3448,16 @@ if (location.hash === '#preview') {
   document.getElementById('hint').textContent = '上传照片挂上树 · 鼠标拖拽旋转 · 滚轮缩放 · 双击放烟花 · 空格散开';
 }
 
-function toast(text) {
+function toast(text, ms) {
   const t = document.getElementById('toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 1500);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms || 1500);
 }
 
 function syncMuteBtn() {
+  if (musicOn && audioEl.paused && !userMuted) { audioBtn.textContent = '♪ 开启音乐'; return; }
   audioBtn.textContent = (userMuted || muted || audioEl.muted) ? '取消静音' : '静音';
 }
 
@@ -3476,6 +3552,11 @@ document.getElementById('musicInput').addEventListener('change', (e) => {
 });
 
 audioBtn.addEventListener('click', () => {
+  if (musicOn && audioEl.paused && !userMuted) {
+    playAudioInGesture();
+    syncMuteBtn();
+    return;
+  }
   muted = !muted;
   userMuted = muted;
   audioEl.muted = muted;
